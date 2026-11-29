@@ -65,16 +65,27 @@ def load_clip(path, seconds=CLIP_SECONDS):
     return np.resize(y, int(seconds * SAMPLE_RATE))
 
 
-def load_features(feature, split, seconds=CLIP_SECONDS):
+def load_features(feature, split, seconds=CLIP_SECONDS, stat="mean", layer=None):
     """Join the saved batches of one feature for one 2019 LA split.
+
+    For Wav2Vec2 vectors (feature "w2v_base", from extract_w2v.py), `stat`
+    picks "mean" or "std" over time and `layer` picks one layer (0-12).
+    With layer=None, every layer is kept: x is clips x 13 x 768.
+    Other features ignore `stat` and `layer`.
 
     Returns (x, labels). `x` has one row per clip (float32), in the same
     order as `labels`, the table from load_la_2019. Stops if the saved
     clip names do not match the label file.
     """
+    def read(batch):
+        if "x" in batch.files:
+            return batch["x"]
+        x = batch[stat]
+        return x if layer is None else x[:, layer]
+
     folder = FEATURES_DIR / f"{seconds:g}s" / split / feature
     batches = [np.load(f) for f in sorted(folder.glob("batch_?????.npz"))]
-    x = np.concatenate([b["x"] for b in batches]).astype(np.float32)
+    x = np.concatenate([read(b) for b in batches]).astype(np.float32)
     files = np.concatenate([b["files"] for b in batches])
 
     labels = load_la_2019(split)
