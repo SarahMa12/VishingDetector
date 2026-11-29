@@ -93,3 +93,4 @@ site/
 data/
 features/
 data_paths.json
+*.zip
