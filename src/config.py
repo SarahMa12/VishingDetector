@@ -15,6 +15,10 @@ DATA_DIR = ROOT / "data"
 # Saved feature files, one per feature group. Ignored by git (large).
 FEATURES_DIR = ROOT / "features"
 
+# Trained models and their chosen cut-offs, saved by notebooks 05 and 06.
+# Ignored by git (large).
+MODELS_DIR = ROOT / "models"
+
 # Where download_data.py records the folder each dataset was saved to.
 # The exact folder layout inside `data/` is set by kagglehub, so we read
 # the real paths from this file instead of guessing them.

@@ -94,3 +94,6 @@ data/
 features/
 data_paths.json
 *.zip
+
+# Trained models
+models/
