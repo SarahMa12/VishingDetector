@@ -4,6 +4,8 @@ Detecting AI-generated voices and voice phishing (vishing) calls, using the ASVs
 
 Each clip is real ("bonafide") or fake ("spoof"). We train and tune on 2019 LA (Logical Access) and test on 2021 LA and DF (Deepfake). 2019 eval and all 2021 data stay untouched until the final test.
 
+Every decision (features, layers, models, settings) is made on 2019 LA train and dev only. We never use the 2019 eval set for tuning. This is because our test set (2021 LA and DF) are built largely from the 2019 LA eval clips (sent through phone codecs, or compressed), so anything learned from 2019 eval leaks into both 2021 test sets.
+
 ## Repo Structure
 
 ```
@@ -14,6 +16,8 @@ VishingDetector/
     01_eda.ipynb          exploring the 2019 LA train and dev data
     02_feature_checks.ipynb  comparing real and fake on the extracted features
     03_feature_extraction.ipynb  ranking handcrafted features
+    04_w2v_layers.ipynb   choosing the best Wav2Vec2 layers
+    05_models.ipynb       training and tuning the models (LR baseline, RF, SVM, MLP)
   src/
     config.py             paths and audio settings
     data.py               reads label files, loads and trims clips
