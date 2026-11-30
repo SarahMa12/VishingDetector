@@ -12,12 +12,14 @@ Every decision (features, layers, models, settings) is made on 2019 LA train and
 VishingDetector/
   data/                          downloaded audio and labels (ignored by git)
   features/                      saved features (ignored by git)
+  models/                        best tuned models and their cut-offs (ignored by git)
   notebooks/
     01_eda.ipynb                 exploring the 2019 LA train and dev data
     02_feature_checks.ipynb      comparing real and fake on the extracted features
     03_feature_extraction.ipynb  ranking handcrafted features
     04_w2v_layers.ipynb          choosing the best Wav2Vec2 layers
     05_models.ipynb              training and tuning the models (LR baseline, RF, SVM, MLP)
+    06_cutoffs.ipynb             choosing each model's classification cut-off on dev
   src/
     config.py                    paths and audio settings
     data.py                      reads label files, loads and trims clips
@@ -25,6 +27,7 @@ VishingDetector/
     features.py                  feature functions (MFCC, LFCC, log-mel, CQT, pitch, ...)
     extract.py                   batched, restartable feature extraction into features/
     extract_w2v.py               Wav2Vec2 feature extraction into features/
+    modeling.py                  model feature sets, EER, saving and loading models
   data_paths.json                where each dataset was saved (ignored by git)
   requirements.txt               pinned Python dependencies
 ```
@@ -62,3 +65,42 @@ python src/extract.py --split dev --seconds 3        # different clip length (de
 python src/extract.py --split train --limit 100      # quick test on 100 random clips
 python src/extract_w2v.py --split dev --batch-clips 8  # fewer clips at once if memory runs out
 ```
+
+## Models
+
+Four classifiers, each trained on 2019 LA train and tuned on 2019 LA dev:
+
+| Model | Features |
+|---|---|
+| Logistic regression (baseline) | LFCC (mean and std over time, 40 numbers) |
+| Random forest | Wav2Vec2 layers 5, 9 and 10, each on its own (mean over time, 768 numbers) |
+| SVM (RBF kernel) | same |
+| MLP | same |
+
+Every model scales its features (fit on train only), balances the classes (train is about 9 fake : 1 real), and is tuned with `GridSearchCV` on a single train → dev split, keeping the setting with the lowest dev EER. Shared code is in `src/modeling.py`.
+
+Run the notebooks in order, after extracting the train and dev features:
+
+1. `05_models.ipynb` tunes the models (about 25 minutes) and saves the best one per model and feature set to `models/best_models.joblib`.
+2. `06_cutoffs.ipynb` chooses each model's classification cut-off on dev (about a minute) and saves the models with their cut-offs applied to `models/cutoff_models.joblib`.
+
+To use a saved model with its cut-off:
+
+```python
+from modeling import CUTOFF_MODELS_FILE, load_feature_sets, load_models
+
+models = load_models(CUTOFF_MODELS_FILE)  # keys: (model, feature set, cut-off)
+X, y = load_feature_sets("dev")
+pred = models["SVM", "w2v layer 10", "EER"].predict(X["w2v layer 10"])  # 0 = real, 1 = fake
+```
+
+Current dev results (best layer; EER, and balanced accuracy at the EER cut-off):
+
+| Model | Feature set | Dev EER | Balanced accuracy |
+|---|---|---|---|
+| MLP | w2v layer 10 | 1.25% | 98.75% |
+| SVM | w2v layer 10 | 1.29% | 98.71% |
+| Random forest | w2v layer 10 | 3.02% | 96.98% |
+| Logistic regression | LFCC | 10.16% | 89.84% |
+
+These are dev numbers used for tuning, so they are a little optimistic. The final test on 2019 LA eval, 2021 LA and 2021 DF has not been run yet.
