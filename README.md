@@ -10,22 +10,23 @@ Every decision (features, layers, models, settings) is made on 2019 LA train and
 
 ```
 VishingDetector/
-  data/                   downloaded audio and labels (ignored by git)
-  features/               saved features (ignored by git)
+  data/                          downloaded audio and labels (ignored by git)
+  features/                      saved features (ignored by git)
   notebooks/
-    01_eda.ipynb          exploring the 2019 LA train and dev data
-    02_feature_checks.ipynb  comparing real and fake on the extracted features
+    01_eda.ipynb                 exploring the 2019 LA train and dev data
+    02_feature_checks.ipynb      comparing real and fake on the extracted features
     03_feature_extraction.ipynb  ranking handcrafted features
-    04_w2v_layers.ipynb   choosing the best Wav2Vec2 layers
-    05_models.ipynb       training and tuning the models (LR baseline, RF, SVM, MLP)
+    04_w2v_layers.ipynb          choosing the best Wav2Vec2 layers
+    05_models.ipynb              training and tuning the models (LR baseline, RF, SVM, MLP)
   src/
-    config.py             paths and audio settings
-    data.py               reads label files, loads and trims clips
-    download_data.py      downloads the datasets from Kaggle into data/
-    features.py           feature functions (MFCC, LFCC, log-mel, CQT, pitch, ...)
-    extract.py            batched, restartable feature extraction into features/
-  data_paths.json         where each dataset was saved (ignored by git)
-  requirements.txt        pinned Python dependencies
+    config.py                    paths and audio settings
+    data.py                      reads label files, loads and trims clips
+    download_data.py             downloads the datasets from Kaggle into data/
+    features.py                  feature functions (MFCC, LFCC, log-mel, CQT, pitch, ...)
+    extract.py                   batched, restartable feature extraction into features/
+    extract_w2v.py               Wav2Vec2 feature extraction into features/
+  data_paths.json                where each dataset was saved (ignored by git)
+  requirements.txt               pinned Python dependencies
 ```
 
 ## Setup
