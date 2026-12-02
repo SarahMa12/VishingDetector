@@ -22,8 +22,17 @@ TRIM_TOP_DB = 30
 W2V_MODEL = "facebook/wav2vec2-base"
 
 # Default: models/final_model.joblib (written by notebook 07). Override with VISHING_MODEL.
-MODEL_PATH = Path(os.environ.get(
-    "VISHING_MODEL", Path(__file__).resolve().parent.parent / "models" / "final_model.joblib"))
+def _default_model_path():
+    here = Path(__file__).resolve().parent
+    # On a Space this file sits at the repo root; locally it sits in app/.
+    for root in (here, here.parent):
+        path = root / "models" / "final_model.joblib"
+        if path.exists():
+            return path
+    return here.parent / "models" / "final_model.joblib"
+
+
+MODEL_PATH = Path(os.environ.get("VISHING_MODEL") or _default_model_path())
 
 
 @lru_cache(maxsize=1)
@@ -50,9 +59,12 @@ def load_clip(path):
 
 @torch.inference_mode()
 def predict(path):
-    """Return (label, score, threshold, info). Label is "fake" or "real".
+    """Return (label, fake_share, score, threshold, info). Label is "fake" or "real".
 
-    score is the model's fake-probability; score >= threshold means fake.
+    score is the classifier's raw decision score (higher = more likely fake) and
+    score >= threshold means fake. fake_share squashes the distance from the
+    threshold into 0-1 for display (0.5 = right at the cut-off); it is not a
+    calibrated probability.
     """
     bundle, layer, extractor, w2v = _load()
     clip = load_clip(path)
@@ -60,7 +72,9 @@ def predict(path):
     hidden = w2v(inputs.input_values, output_hidden_states=True).hidden_states[layer]
     x = hidden.mean(dim=1).numpy()  # 1 x 768
     model = bundle["model"]
-    score = float(model.predict_proba(x)[0, 1])
+    threshold = float(model.threshold)
+    score = float(model.estimator_.decision_function(x)[0])
     label = "fake" if int(model.predict(x)[0]) == 1 else "real"
+    fake_share = float(1 / (1 + np.exp(-2 * (score - threshold))))
     info = f'{bundle.get("model_name", "model")} on {bundle["feature_set"]}'
-    return label, score, float(bundle.get("threshold", 0.5)), info
+    return label, fake_share, score, threshold, info
