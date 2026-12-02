@@ -23,6 +23,10 @@ BEST_MODELS_FILE = MODELS_DIR / "best_models.joblib"
 # (model name, feature set, cut-off), saved by notebook 06
 CUTOFF_MODELS_FILE = MODELS_DIR / "cutoff_models.joblib"
 
+# The single best deployment model (EER cut-off) and its final-test metrics,
+# saved by notebook 07
+FINAL_MODEL_FILE = MODELS_DIR / "final_model.joblib"
+
 
 def lfcc_summary(x):
     """Mean and std over time of each LFCC coefficient: (clips, 20, frames) -> (clips, 40)."""
@@ -30,7 +34,7 @@ def lfcc_summary(x):
 
 
 def load_feature_sets(split, seconds=CLIP_SECONDS):
-    """The feature sets the models use, for one 2019 LA split.
+    """The feature sets the models use, for one split (train, dev or final test).
 
     Returns (x, labels): x maps a feature-set name ("lfcc", "w2v layer 5", ...) to a
     clips x numbers array, all in the same clip order as `labels` (0 = real, 1 = fake).
@@ -69,4 +73,15 @@ def save_models(models, path=BEST_MODELS_FILE):
 
 def load_models(path=BEST_MODELS_FILE):
     """Load a dict of fitted models saved by save_models."""
+    return joblib.load(path)
+
+
+def save_final_model(bundle, path=FINAL_MODEL_FILE):
+    """Save the chosen final model and the metadata notebook 07 reports."""
+    MODELS_DIR.mkdir(exist_ok=True)
+    joblib.dump(bundle, path)
+
+
+def load_final_model(path=FINAL_MODEL_FILE):
+    """Load the bundle written by save_final_model."""
     return joblib.load(path)

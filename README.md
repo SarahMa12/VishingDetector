@@ -20,6 +20,7 @@ VishingDetector/
     04_w2v_layers.ipynb          choosing the best Wav2Vec2 layers
     05_models.ipynb              training and tuning the models (LR baseline, RF, SVM, MLP)
     06_cutoffs.ipynb             choosing each model's classification cut-off on dev
+    07_final_eval.ipynb          final test on 2019 LA eval, 2021 LA and 2021 DF
   src/
     config.py                    paths and audio settings
     data.py                      reads label files, loads and trims clips
@@ -55,7 +56,17 @@ python src/extract.py --split dev
 # Wav2Vec2 features (mean and std over time for all 13 layers)
 python src/extract_w2v.py --split train
 python src/extract_w2v.py --split dev
+
+# Final-test features (run only after all tuning is finished)
+python src/extract.py --split eval
+python src/extract.py --split 2021_la
+python src/extract.py --split 2021_df
+python src/extract_w2v.py --split eval
+python src/extract_w2v.py --split 2021_la
+python src/extract_w2v.py --split 2021_df
 ```
+
+The 2021 LA and DF files are read with `soundfile`, falling back to `miniaudio` for the roughly 43% of FLACs that libsndfile 1.2.2 cannot decode. The fallback produces the same samples as `soundfile` for files it can read. The downloaded 2021 DF dataset only contains parts 00-02, so `2021_df` covers 458,871 of the 611,829 protocol clips.
 
 Useful options:
 
@@ -79,10 +90,11 @@ Four classifiers, each trained on 2019 LA train and tuned on 2019 LA dev:
 
 Every model scales its features (fit on train only), balances the classes (train is about 9 fake : 1 real), and is tuned with `GridSearchCV` on a single train → dev split, keeping the setting with the lowest dev EER. Shared code is in `src/modeling.py`.
 
-Run the notebooks in order, after extracting the train and dev features:
+Run the notebooks in order:
 
 1. `05_models.ipynb` tunes the models (about 25 minutes) and saves the best one per model and feature set to `models/best_models.joblib`.
 2. `06_cutoffs.ipynb` chooses each model's classification cut-off on dev (about a minute) and saves the models with their cut-offs applied to `models/cutoff_models.joblib`.
+3. `07_final_eval.ipynb` runs the final test and saves the best deployment model to `models/final_model.joblib`.
 
 To use a saved model with its cut-off:
 
@@ -104,3 +116,21 @@ Current dev results (best layer; EER, and balanced accuracy at the EER cut-off):
 | Logistic regression | LFCC | 10.16% | 89.84% |
 
 These are dev numbers used for tuning, so they are a little optimistic. The final test on 2019 LA eval, 2021 LA and 2021 DF has not been run yet.
+
+## Final Test
+
+After extracting the final-test features, run `07_final_eval.ipynb`. It scores all saved models on 2019 LA eval, 2021 LA and the available 2021 DF clips, then picks the winner by:
+
+1. lowest mean EER across the three sets,
+2. lowest mean rank across the three sets,
+3. highest balanced accuracy at the dev EER cut-off.
+
+The winner is saved to `models/final_model.joblib` as a bundle containing the thresholded model, model name, feature set, cut-off, threshold and final-test metrics. Load it with:
+
+```python
+from modeling import load_final_model, load_feature_sets
+
+bundle = load_final_model()
+X, y = load_feature_sets("2021_la")
+pred = bundle["model"].predict(X[bundle["feature_set"]])  # 0 = real, 1 = fake
+```

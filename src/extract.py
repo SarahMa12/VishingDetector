@@ -1,8 +1,11 @@
-"""Extract features from 2019 LA clips and save them to ./features.
+"""Extract features from ASVspoof clips and save them to ./features.
 
 Usage (from the project root). Run it once for each set:
     python src/extract.py --split train
     python src/extract.py --split dev
+    python src/extract.py --split eval       # 2019 LA eval
+    python src/extract.py --split 2021_la
+    python src/extract.py --split 2021_df
 
 By default this extracts every feature from 4 s clips. Options:
     --feature NAME   only one feature: mfcc, lfcc, logmel, cqt, spectral, pitch,
@@ -14,14 +17,14 @@ By default this extracts every feature from 4 s clips. Options:
 
 Examples:
     python src/extract.py --split dev --feature mfcc --seconds 3
-    python src/extract.py --split train --limit 100
+    python src/extract.py --split 2021_la --feature lfcc --limit 100
 
 Output: features/<seconds>s/<split>/<feature>/batch_00000.npz, ...
 Each file holds `x` (the features, one row per clip) and `files` (clip names).
 Rows follow the order of the label file, BATCH_SIZE clips per file.
 
 Safe to stop and re-run: batches that are already saved are skipped.
-Only train and dev can be extracted here. 2019 eval and 2021 are kept for the final test.
+Some 2021 FLACs fail in libsndfile; data.load_clip falls back to miniaudio.
 """
 
 import argparse
@@ -34,7 +37,7 @@ import torch
 from tqdm import tqdm
 
 from config import CLIP_SECONDS, FEATURES_DIR
-from data import load_clip, load_la_2019
+from data import ALL_SPLITS, load_clip, load_split
 from features import FEATURES
 
 BATCH_SIZE = 500
@@ -59,7 +62,10 @@ def process_batch(job):
 
     results = {n: [] for n in todo}
     for path in paths:
-        y = load_clip(path, seconds)
+        try:
+            y = load_clip(path, seconds)
+        except Exception as exc:
+            raise RuntimeError(f"could not decode {path}") from exc
         for n in todo:
             results[n].append(FEATURES[n][0](y))
 
@@ -74,7 +80,7 @@ def process_batch(job):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.add_argument("--split", choices=["train", "dev"], required=True)
+    parser.add_argument("--split", choices=ALL_SPLITS, required=True)
     parser.add_argument("--feature", default="all", choices=["all", *FEATURES])
     parser.add_argument("--seconds", type=float, default=CLIP_SECONDS,
                         help="clip length after trimming (default: CLIP_SECONDS in config.py)")
@@ -82,7 +88,7 @@ def main():
     parser.add_argument("--limit", type=int, help="only use this many random clips (for testing)")
     args = parser.parse_args()
 
-    df = load_la_2019(args.split)
+    df = load_split(args.split)
     split_name = args.split
     if args.limit:
         df = df.sample(args.limit, random_state=0).reset_index(drop=True)
