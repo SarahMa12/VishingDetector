@@ -1,0 +1,8 @@
+gradio>=5
+torch
+transformers
+librosa
+soundfile
+numpy
+scikit-learn==1.9.1
+joblib
