@@ -119,13 +119,16 @@ These are dev numbers used for tuning, so they are a little optimistic. The fina
 
 ## Final Test
 
-After extracting the final-test features, run `07_final_eval.ipynb`. It scores all saved models on 2019 LA eval, 2021 LA and the available 2021 DF clips, then picks the winner by:
+After extracting the final-test features, run `07_final_eval.ipynb`. It scores all saved models on 2019 LA eval, 2021 LA and the available 2021 DF clips. For every model and Wav2Vec2 layer it reports EER, balanced accuracy, precision, recall, F1, AUROC, average precision, false positive/negative rates and confusion matrices. It then picks the winner by:
 
-1. lowest mean EER across the three sets,
-2. lowest mean rank across the three sets,
-3. highest balanced accuracy at the dev EER cut-off.
+1. lowest equal-weight mean rank over EER, balanced accuracy, recall and F1 (mean over the three sets),
+2. lower mean EER,
+3. higher mean F1,
+4. higher mean balanced accuracy.
 
-The winner is saved to `models/final_model.joblib` as a bundle containing the thresholded model, model name, feature set, cut-off, threshold and final-test metrics. Load it with:
+Precision, AUROC and average precision are reported as diagnostics but are not weighted, because precision is near 99% for almost every model under the 9:1 class imbalance. The notebook also plots metric heatmaps, per-metric bar charts, confusion matrices, precision-recall curves, threshold sweeps and DET curves (including a detailed reading of the MLP / layer 5 DET curve).
+
+The winner is saved to `models/final_model.joblib` as a bundle containing the thresholded model, model name, feature set, cut-off, threshold, final-test metrics and the selection rule. Load it with:
 
 ```python
 from modeling import load_final_model, load_feature_sets
