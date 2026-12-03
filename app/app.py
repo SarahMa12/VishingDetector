@@ -31,8 +31,11 @@ CSS = """
 /* upload / microphone switcher: keep the icons off the bottom edge of the box */
 .source-selection { padding: 12px 0 16px !important; gap: 8px; }
 
-/* result card */
-.card { border-radius: 16px; padding: 24px; min-height: 330px; box-sizing: border-box;
+/* result card: no extra padding around it, and stretch it to the height of the left column */
+#result { padding: 0 !important; }
+#result .html-container { padding: 0 !important; height: 100%; }
+#result .prose { height: 100%; max-width: none; }
+.card { border-radius: 16px; padding: 24px; height: 100%; min-height: 330px; box-sizing: border-box;
   border: 1px solid rgba(128,128,128,.28); background: rgba(128,128,128,.07); }
 .card .icon { font-size: 44px; line-height: 1; }
 .card .verdict { font-size: 26px; font-weight: 800; margin: 10px 0 4px; letter-spacing: -.01em; }
@@ -171,7 +174,7 @@ with gr.Blocks(title="Vishing Detector") as demo:
                 analyze_btn = gr.Button("🔍  Analyze", variant="primary", scale=3, size="lg")
                 clear_btn = gr.Button("Clear", scale=1, size="lg")
         with gr.Column(scale=1):
-            result = gr.HTML(IDLE)
+            result = gr.HTML(IDLE, elem_id="result")
 
     with gr.Accordion("How it works", open=False):
         gr.HTML(HOW)
