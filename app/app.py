@@ -3,6 +3,8 @@
 Run locally from the project root:  python app/app.py
 """
 
+import traceback
+
 import gradio as gr
 
 from predict import predict
@@ -154,6 +156,10 @@ def analyze(audio_path):
         label, share, score, threshold, _info = predict(audio_path)
     except (FileNotFoundError, ValueError) as exc:
         raise gr.Error(str(exc))
+    except Exception as exc:  # unreadable audio, model failed to load, ...
+        traceback.print_exc()  # full details in the terminal
+        raise gr.Error(f"Could not analyze this audio ({type(exc).__name__}: {exc}). "
+                       "Try a wav or flac file, and check the terminal for details.")
     return result_card(label, share, score, threshold)
 
 
