@@ -1,4 +1,4 @@
-gradio>=5
+gradio>=6
 torch
 transformers
 librosa
