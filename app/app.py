@@ -28,6 +28,9 @@ CSS = """
 .hero h1 { font-size: 40px; font-weight: 800; margin: 12px 0 6px; letter-spacing: -.02em; }
 .hero p { font-size: 17px; opacity: .75; max-width: 620px; margin: 0 auto; }
 
+/* upload / microphone switcher: keep the icons off the bottom edge of the box */
+.source-selection { padding: 12px 0 16px !important; gap: 8px; }
+
 /* result card */
 .card { border-radius: 16px; padding: 24px; min-height: 330px; box-sizing: border-box;
   border: 1px solid rgba(128,128,128,.28); background: rgba(128,128,128,.07); }
