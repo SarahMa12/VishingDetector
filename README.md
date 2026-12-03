@@ -13,6 +13,7 @@ VishingDetector/
   data/                          downloaded audio and labels (ignored by git)
   features/                      saved features (ignored by git)
   modal_api/                     model API deployed on Modal (modal_app.py, predict.py)
+  web/                           React + Vite frontend that calls the model API (deployed on Vercel)
   models/                        tuned models; only final_model.joblib is committed (the rest is ignored)
   notebooks/
     01_eda.ipynb                 exploring the 2019 LA train and dev data
@@ -139,3 +140,24 @@ pred = bundle["model"].predict(X[bundle["feature_set"]])  # 0 = real, 1 = fake
 ## Model API
 
 The final model (SVM on Wav2Vec2 layer 10, committed as `models/final_model.joblib`) is served as an HTTP API on Modal, so a frontend can send an audio clip and get back whether it looks real or AI-generated. See `modal_api/README.md` for how to deploy it and the request and response format.
+
+## Web App
+
+`web/` is the frontend: a React + Vite page where you upload or record a call clip and get a plain-language verdict. It calls the model API above. Design notes are in `web/DESIGN.md`.
+
+Run it locally (needs Node.js 20.19+):
+
+```
+cd web
+npm ci
+cp .env.example .env.local     # then set VITE_API_BASE to the API's URL
+npm run dev                    # http://localhost:5173
+```
+
+To use a local API instead of the deployed one, leave `VITE_API_BASE` empty and start the API with `python modal_api/modal_app.py` in another terminal. Vite forwards `/predict` and `/health` to it on port 8000.
+
+### Deploy on Vercel
+
+- **Root Directory:** `web`. Vercel detects Vite, so the build command and output folder need no changes.
+- **Environment variable:** `VITE_API_BASE` = the Modal API URL, for example `https://<workspace>--vishing-detector-detector-web.modal.run`. It's built into the page, so redeploy after changing it.
+- **CORS:** set `ALLOWED_ORIGINS` on the Modal deploy to the Vercel URL, so only this site can call the API (see `modal_api/README.md`).

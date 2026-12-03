@@ -7,6 +7,9 @@ classifier. Kept free of the dataset code in src/ so the app deploys on its own.
 
 import os
 import re
+import shutil
+import subprocess
+import tempfile
 from functools import lru_cache
 from pathlib import Path
 
@@ -48,12 +51,49 @@ def _load():
     return bundle, layer, extractor, w2v
 
 
+SILENCE_PEAK = 1e-4  # below this the clip is treated as silent (about -80 dBFS)
+# Only ~4 s after the leading silence is used, so don't decode hours of audio into memory.
+MAX_DECODE_SECONDS = 60
+
+
+class SilentAudioError(Exception):
+    """The clip has no usable sound. The API reports this as the user's problem (400)."""
+
+
+def _decode_with_ffmpeg(path):
+    """Decode formats libsndfile can't read (m4a/aac/mp4/webm) to a float WAV.
+
+    librosa 1.x only reads through soundfile, so ffmpeg (installed in the Modal image)
+    is called directly. The sample rate and channels are left as they are, so librosa
+    still does the resampling and mono mix, the same as in training.
+    """
+    if shutil.which("ffmpeg") is None:
+        raise RuntimeError("ffmpeg is not installed")
+    out = tempfile.NamedTemporaryFile(suffix=".wav", delete=False)
+    out.close()
+    try:
+        subprocess.run(["ffmpeg", "-nostdin", "-loglevel", "error", "-y", "-i", str(path),
+                        "-t", str(MAX_DECODE_SECONDS), "-vn", "-c:a", "pcm_f32le", out.name],
+                       check=True, capture_output=True, timeout=60)
+        y, _ = librosa.load(out.name, sr=SAMPLE_RATE, mono=True, duration=MAX_DECODE_SECONDS)
+        return y
+    finally:
+        os.unlink(out.name)
+
+
 def load_clip(path):
     """Same preprocessing as src/data.load_clip."""
-    y, _ = librosa.load(path, sr=SAMPLE_RATE, mono=True)
+    try:
+        y, _ = librosa.load(path, sr=SAMPLE_RATE, mono=True, duration=MAX_DECODE_SECONDS)
+    except Exception:
+        y = _decode_with_ffmpeg(path)
+    # trim() measures relative to the loudest frame, so an all-zero clip is never trimmed;
+    # check the absolute level first.
+    if len(y) == 0 or np.max(np.abs(y)) < SILENCE_PEAK:
+        raise SilentAudioError("The audio is silent.")
     y, _ = librosa.effects.trim(y, top_db=TRIM_TOP_DB)
     if len(y) == 0:
-        raise ValueError("The audio is silent.")
+        raise SilentAudioError("The audio is silent.")
     return np.resize(y, SAMPLE_RATE * CLIP_SECONDS).astype(np.float32)
 
 

@@ -1,0 +1,60 @@
+/* The listening stage: the page's one bold element. */
+.stage {
+  display: grid; gap: var(--space-4); padding: var(--space-6);
+  border-radius: var(--radius-stage); border: 1px solid var(--stage-edge);
+  background: var(--stage); color: var(--stage-ink);
+}
+.stage :focus-visible { outline-color: var(--highlight); }
+.stage-quiet { color: var(--stage-quiet); font-size: var(--text-sm); }
+
+/* empty and recording */
+.stage-empty { display: grid; gap: var(--space-5); justify-items: start; }
+.stage-flatline { width: 100%; height: var(--space-10); }
+.stage-flatline path { stroke: var(--stage-line); stroke-width: 2; stroke-dasharray: 2 6; vector-effect: non-scaling-stroke; opacity: 0.6; }
+.stage-actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+
+.btn-on-stage { background: transparent; border-color: var(--stage-quiet); color: var(--stage-ink); }
+.btn-on-stage:hover:not(:disabled) { border-color: var(--stage-ink); background: rgb(255 255 255 / 0.06); }
+.btn-on-stage-primary { background: var(--highlight); border-color: var(--highlight); color: #1e1a06; }
+.btn-on-stage-primary:hover:not(:disabled) { background: var(--highlight); border-color: var(--stage-ink); }
+.stage-actions label:has(+ input:focus-visible) { outline: 3px solid var(--highlight); outline-offset: 2px; }
+
+.stage-timer { display: flex; align-items: center; gap: var(--space-3); font-size: var(--text-xl); font-weight: 600; }
+.rec-dot { width: var(--space-3); height: var(--space-3); border-radius: 50%; background: #ff6b5b; animation: rec-pulse 1.2s ease-in-out infinite; }
+@keyframes rec-pulse { 50% { opacity: 0.25; } }
+
+/* clip */
+.stage-clip { display: grid; gap: var(--space-3); }
+.wave { display: block; width: 100%; height: 9rem; }
+.wave-band { fill: var(--highlight); opacity: 0.1; }
+.wave-bar { fill: var(--stage-line); opacity: 0.35; }
+.wave-bar.is-in { fill: var(--highlight); opacity: 1; }
+.wave-sweep { fill: var(--highlight); opacity: 0; transform-box: fill-box; transform-origin: left; }
+.wave.is-checking .wave-sweep { animation: sweep 1.6s ease-in-out infinite; }
+@keyframes sweep {
+  0% { transform: scaleX(0); opacity: 0.45; }
+  80% { transform: scaleX(1); opacity: 0.45; }
+  100% { transform: scaleX(1); opacity: 0; }
+}
+
+.stage-caption { font-size: var(--text-sm); color: var(--stage-ink); max-width: 60ch; }
+.stage-caption::before {
+  content: ''; display: inline-block; width: var(--space-3); height: var(--space-3); margin-right: var(--space-2);
+  border-radius: 2px; background: var(--highlight); vertical-align: -1px;
+}
+.stage-file {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3);
+  padding-top: var(--space-3); border-top: 1px solid var(--stage-edge);
+}
+.stage-name { font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.stage-link {
+  margin-left: auto; min-height: var(--tap); padding: 0; border: 0; background: none; cursor: pointer;
+  color: var(--stage-ink); text-decoration: underline; text-underline-offset: 3px; font-size: var(--text-sm);
+}
+.stage-link:disabled { opacity: 0.5; cursor: not-allowed; }
+.stage-player { width: 100%; color-scheme: dark; }
+
+.stage-error {
+  padding: var(--space-3) var(--space-4); border-radius: var(--radius-control);
+  background: var(--fake-bg); color: var(--ink); border-left: 4px solid var(--fake); font-size: var(--text-sm);
+}

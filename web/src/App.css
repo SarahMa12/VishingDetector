@@ -1,0 +1,36 @@
+.app { min-height: 100vh; }
+
+/* wide container; gutters grow with the viewport */
+.topbar, .main { max-width: 90rem; margin: 0 auto; padding-inline: clamp(var(--space-4), 4vw, var(--space-12)); }
+.topbar { display: flex; justify-content: space-between; align-items: center; gap: var(--space-4); min-height: 4rem; }
+.wordmark { font-weight: 800; letter-spacing: -0.01em; }
+
+.main { display: grid; gap: var(--space-8); padding-block: var(--space-8) var(--space-12); }
+
+.intro { display: grid; gap: var(--space-3); align-content: start; max-width: 40rem; }
+.intro h1 { font-size: var(--text-2xl); line-height: 1.08; font-weight: 800; letter-spacing: -0.025em; text-wrap: balance; }
+.intro p { font-size: var(--text-lg); line-height: 1.45; color: var(--ink-quiet); max-width: 34rem; }
+
+.work { display: grid; gap: var(--space-6); align-content: start; min-width: 0; }
+.step { display: grid; gap: var(--space-3); }
+.check-btn { justify-self: start; min-width: 12rem; font-size: var(--text-lg); min-height: 3.25rem; }
+
+.drop-overlay {
+  position: fixed; inset: var(--space-3); z-index: 5; display: grid; place-items: center; pointer-events: none;
+  border: 3px dashed var(--highlight); border-radius: var(--radius-stage);
+  background: color-mix(in srgb, var(--stage) 90%, transparent); color: var(--stage-ink);
+  font-size: var(--text-xl); font-weight: 600;
+}
+
+@media (min-width: 48rem) {
+  .main { padding-top: var(--space-12); gap: var(--space-10); }
+  .intro h1 { font-size: var(--text-3xl); }
+}
+
+/* wide: question on the left (stays in view), the work on the right, how-it-works spans below */
+@media (min-width: 64rem) {
+  .main { grid-template-columns: minmax(18rem, 5fr) 8fr; column-gap: clamp(var(--space-8), 5vw, 6rem); row-gap: var(--space-12); }
+  .intro { position: sticky; top: var(--space-8); align-self: start; }
+  .how { grid-column: 1 / -1; }
+  .wave { height: 11rem; }
+}

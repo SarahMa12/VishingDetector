@@ -23,7 +23,11 @@ MAX_UPLOAD_BYTES = 15 * 1024 * 1024  # a few seconds of audio is well under 1 MB
 
 # Browsers allowed to call the API. "*" is fine while developing; once the frontend has a
 # fixed address, set ALLOWED_ORIGINS to it (comma separated), e.g. "https://our-ui.vercel.app".
-ALLOWED_ORIGINS = os.environ.get("ALLOWED_ORIGINS", "*").split(",")
+# This module is imported twice: on the deployer's machine and again inside the container,
+# where the deployer's environment isn't present. The value is baked into the image with
+# .env() below, so the container sees the same setting the deployer gave.
+ALLOWED_ORIGINS_RAW = os.environ.get("ALLOWED_ORIGINS", "*")
+ALLOWED_ORIGINS = [o.strip() for o in ALLOWED_ORIGINS_RAW.split(",") if o.strip()] or ["*"]
 
 
 def download_wav2vec2():
@@ -49,6 +53,7 @@ image = (
         extra_index_url="https://download.pytorch.org/whl/cpu",  # small CPU-only PyTorch
     )
     .run_function(download_wav2vec2)
+    .env({"ALLOWED_ORIGINS": ALLOWED_ORIGINS_RAW})  # local files below must stay last
     .add_local_file(HERE / "predict.py", "/root/predict.py")
     .add_local_file(ROOT / "models" / "final_model.joblib", "/root/models/final_model.joblib")
 )
@@ -93,7 +98,7 @@ def build_web_app():
             tmp.flush()
             try:
                 label, share, score, threshold, info = detector.predict(tmp.name)
-            except ValueError as exc:  # e.g. silent audio
+            except detector.SilentAudioError as exc:  # only the clip's fault; other errors fall through
                 raise HTTPException(400, str(exc))
             except Exception as exc:
                 raise HTTPException(422, f"Could not read this audio ({type(exc).__name__}). "

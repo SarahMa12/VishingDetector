@@ -82,7 +82,11 @@ Only the first ~4 seconds of a clip (after trimming silence) are analyzed.
 
 ## Notes
 
-- CORS allows any website by default. Once the frontend has a fixed address, restrict it: set the `ALLOWED_ORIGINS` environment variable (comma separated) before deploying.
+- CORS allows any website by default. Once the frontend has a fixed address, restrict it by setting `ALLOWED_ORIGINS` (comma separated) on the deploy command. The value is baked into the image, so redeploy to change it:
+
+  ```
+  ALLOWED_ORIGINS=https://our-ui.vercel.app modal deploy modal_api/modal_app.py
+  ```
 - The container uses `modal_api/predict.py` and `models/final_model.joblib` in this repo, so redeploy after changing either.
 - Uploaded audio is processed on Modal's servers. It's written to a temporary file for the request and not stored by the API.
 - Accuracy caveats from the main README apply: it's a research prototype with an 11-17% equal error rate on the 2021 test sets, and it can be wrong on phone-quality audio, new voice-cloning tools, or microphones unlike its training data.

@@ -1,0 +1,84 @@
+/* Design tokens. See web/DESIGN.md. Components use only these. */
+:root {
+  color-scheme: light dark;
+
+  /* type: Atkinson Hyperlegible Next, ~1.25 scale */
+  --font: 'Atkinson Hyperlegible Next', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --text-sm: 0.875rem;
+  --text-md: 1rem;
+  --text-lg: 1.25rem;
+  --text-xl: 1.563rem;
+  --text-2xl: 2.441rem;
+  --text-3xl: 3.052rem;
+
+  /* spacing: 0.25rem scale */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+
+  /* radius follows hierarchy: stage > verdict > controls */
+  --radius-stage: 16px;
+  --radius-panel: 10px;
+  --radius-control: 8px;
+  --tap: 2.75rem;
+
+  /* colour: light */
+  --paper: #eef2f5;
+  --surface: #ffffff;
+  --line: #ccd6de;
+  --line-strong: #6f8592;
+  --ink: #15222e;
+  --ink-quiet: #4d5b66;
+  --focus: #0b6e8a;
+
+  --action: #0b6e8a;
+  --action-hover: #08546a;
+  --on-action: #ffffff;
+
+  --stage: #0b4a5e;
+  --stage-ink: #e6f4f8;
+  --stage-quiet: #a9d3df;
+  --stage-line: #8fd8ea;
+  --stage-edge: #2f7186;
+  --highlight: #ffd84d;
+
+  --fake: #b42318;
+  --fake-bg: #fdf1ef;
+  --unsure: #8a4b08;
+  --unsure-bg: #fdf6e8;
+  --real: #166534;
+  --real-bg: #eef7f1;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #0b141a;
+    --surface: #15232c;
+    --line: #2a3d48;
+    --line-strong: #6b8594;
+    --ink: #e8eef2;
+    --ink-quiet: #a3b3bd;
+    --focus: #5cc8e0;
+
+    --action: #5cc8e0;
+    --action-hover: #8fdbeb;
+    --on-action: #06252e;
+
+    --stage: #104a5e;
+    --stage-edge: #2f6f84;
+    --highlight: #e8c33a;
+
+    --fake: #ff8a7a;
+    --fake-bg: #2b1816;
+    --unsure: #f5c462;
+    --unsure-bg: #2a2212;
+    --real: #6fdc92;
+    --real-bg: #13241a;
+  }
+}
