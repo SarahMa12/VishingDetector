@@ -24,7 +24,7 @@ W2V_MODEL = "facebook/wav2vec2-base"
 # Default: models/final_model.joblib (written by notebook 07). Override with VISHING_MODEL.
 def _default_model_path():
     here = Path(__file__).resolve().parent
-    # On a Space this file sits at the repo root; locally it sits in app/.
+    # In the Modal container this file sits at /root next to models/; locally it sits in modal_api/.
     for root in (here, here.parent):
         path = root / "models" / "final_model.joblib"
         if path.exists():

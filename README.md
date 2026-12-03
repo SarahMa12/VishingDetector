@@ -12,7 +12,7 @@ Every decision (features, layers, models, settings) is made on 2019 LA train and
 VishingDetector/
   data/                          downloaded audio and labels (ignored by git)
   features/                      saved features (ignored by git)
-  app/                           Gradio demo app (app.py, predict.py, requirements.txt)
+  modal_api/                     model API deployed on Modal (modal_app.py, predict.py)
   models/                        tuned models; only final_model.joblib is committed (the rest is ignored)
   notebooks/
     01_eda.ipynb                 exploring the 2019 LA train and dev data
@@ -136,26 +136,6 @@ X, y = load_feature_sets("2021_la")
 pred = bundle["model"].predict(X[bundle["feature_set"]])  # 0 = real, 1 = fake
 ```
 
-## Run the Demo App
+## Model API
 
-A small web app that takes an audio clip (upload or microphone) and says whether the voice looks real or AI-generated. It uses the committed `models/final_model.joblib` (SVM on Wav2Vec2 layer 10), so you do not need the datasets or any feature extraction.
-
-```
-git clone https://github.com/SarahMa12/VishingDetector.git
-cd VishingDetector
-git checkout feat/ui               # only needed until this branch is merged into main
-python -m venv .venv
-source .venv/bin/activate          # Windows: .venv\Scripts\activate
-pip install -r app/requirements.txt
-python app/app.py
-```
-
-Then open http://127.0.0.1:7860 in your browser.
-
-Notes:
-- Tested with Python 3.11. The install is large (PyTorch), so it takes a few minutes.
-- The first analysis downloads the pretrained `facebook/wav2vec2-base` model (about 360 MB) from the free Hugging Face model hub and caches it in `~/.cache/huggingface`. You do not need a Hugging Face account. It needs an internet connection once; after that the app works offline.
-- The app scores about the first 4 seconds of the clip, after trimming silence.
-- `scikit-learn` is pinned to the version the model was saved with. A different version may fail to load it.
-- This is a research prototype. Its equal error rate is 11-17% on the 2021 test sets, so it makes mistakes, especially on phone-quality audio, new codecs or text-to-speech voices it was not trained on.
-- To use a different model file, set `VISHING_MODEL=/path/to/model.joblib` before running.
+The final model (SVM on Wav2Vec2 layer 10, committed as `models/final_model.joblib`) is served as an HTTP API on Modal, so a frontend can send an audio clip and get back whether it looks real or AI-generated. See `modal_api/README.md` for how to deploy it and the request and response format.
