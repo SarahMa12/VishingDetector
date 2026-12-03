@@ -143,6 +143,7 @@ A small web app that takes an audio clip (upload or microphone) and says whether
 ```
 git clone https://github.com/SarahMa12/VishingDetector.git
 cd VishingDetector
+git checkout feat/ui               # only needed until this branch is merged into main
 python -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r app/requirements.txt
@@ -153,7 +154,7 @@ Then open http://127.0.0.1:7860 in your browser.
 
 Notes:
 - Tested with Python 3.11. The install is large (PyTorch), so it takes a few minutes.
-- The first analysis downloads the pretrained `facebook/wav2vec2-base` model (about 360 MB) from Hugging Face and caches it, so it needs an internet connection and takes longer once.
+- The first analysis downloads the pretrained `facebook/wav2vec2-base` model (about 360 MB) from the free Hugging Face model hub and caches it in `~/.cache/huggingface`. You do not need a Hugging Face account. It needs an internet connection once; after that the app works offline.
 - The app scores about the first 4 seconds of the clip, after trimming silence.
 - `scikit-learn` is pinned to the version the model was saved with. A different version may fail to load it.
 - This is a research prototype. Its equal error rate is 11-17% on the 2021 test sets, so it makes mistakes, especially on phone-quality audio, new codecs or text-to-speech voices it was not trained on.
