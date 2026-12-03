@@ -33,16 +33,3 @@ or the joblib file may fail to load.
    from the Hub on first start.
 
 Free Spaces sleep when idle, so the first visit can take a minute or two.
-
-## If the Gradio SDK is not available (Docker SDK instead)
-
-Create the Space with the **Docker** SDK (Blank template, CPU basic), also copy
-`app/Dockerfile` -> `Dockerfile`, and use this header in the Space's `README.md`:
-
-```
----
-title: Vishing Detector
-sdk: docker
-app_port: 7860
----
-```
