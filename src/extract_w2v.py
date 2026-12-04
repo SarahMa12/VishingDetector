@@ -1,28 +1,31 @@
-"""Extract Wav2Vec2 vectors from 2019 LA clips and save them to ./features.
+"""Extract Wav2Vec2 vectors from ASVspoof clips and save them to ./features.
 
 Usage (from the project root). Run it once for each set:
     python src/extract_w2v.py --split train
     python src/extract_w2v.py --split dev
+    python src/extract_w2v.py --split eval       # 2019 LA eval
+    python src/extract_w2v.py --split 2021_la
+    python src/extract_w2v.py --split 2021_df
 
 Each clip goes through the pretrained facebook/wav2vec2-base model (no training
 here). For every layer output (13 layers, 768 numbers each) the script keeps the
 average and the spread (standard deviation) over time. Options:
     --seconds N       clip length after trimming (default: CLIP_SECONDS in config.py)
-    --batch-clips N   clips sent through the model at once (default: 16; try 8
-                      if memory runs out)
+    --batch-clips N   clips sent through the model at once (default: 32 on CUDA,
+                      16 otherwise; try 8 if memory runs out)
     --limit N         only use N random clips, as a quick test. These are saved
                       apart from the full set, in a folder named <split>_nN
 
 Example:
-    python src/extract_w2v.py --split dev --limit 200
+    python src/extract_w2v.py --split 2021_la --limit 200
 
 Output: features/<seconds>s/<split>/w2v_base/batch_00000.npz, ...
 Each file holds `mean` and `std` (clips x layers x 768, float16) and `files`
 (clip names). Rows follow the order of the label file, BATCH_SIZE clips per file.
 
 Safe to stop and re-run: batches that are already saved are skipped.
-If an operation is not supported on "mps", set PYTORCH_ENABLE_MPS_FALLBACK=1.
-Only train and dev can be extracted here. 2019 eval and 2021 are kept for the final test.
+Uses CUDA when available, then Apple MPS, then CPU. Some 2021 FLACs fail in
+libsndfile; data.load_clip falls back to miniaudio.
 """
 
 import argparse
@@ -34,7 +37,7 @@ from tqdm import tqdm
 from transformers import Wav2Vec2FeatureExtractor, Wav2Vec2Model
 
 from config import CLIP_SECONDS, FEATURES_DIR, SAMPLE_RATE
-from data import load_clip, load_la_2019
+from data import ALL_SPLITS, load_clip, load_split
 
 BATCH_SIZE = 500  # clips per saved file, same as extract.py
 MODEL = "facebook/wav2vec2-base"
@@ -58,15 +61,15 @@ def embed(clips, extractor, model, device):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.add_argument("--split", choices=["train", "dev"], required=True)
+    parser.add_argument("--split", choices=ALL_SPLITS, required=True)
     parser.add_argument("--seconds", type=float, default=CLIP_SECONDS,
                         help="clip length after trimming (default: CLIP_SECONDS in config.py)")
-    parser.add_argument("--batch-clips", type=int, default=16,
-                        help="clips sent through the model at once (default: 16)")
+    parser.add_argument("--batch-clips", type=int,
+                        help="clips sent through the model at once (default: 32 on CUDA, 16 otherwise)")
     parser.add_argument("--limit", type=int, help="only use this many random clips (for testing)")
     args = parser.parse_args()
 
-    df = load_la_2019(args.split)
+    df = load_split(args.split)
     split_name = args.split
     if args.limit:
         df = df.sample(args.limit, random_state=0).reset_index(drop=True)
@@ -75,11 +78,17 @@ def main():
     out_dir = FEATURES_DIR / f"{args.seconds:g}s" / split_name / FEATURE
     n_batches = (len(df) + BATCH_SIZE - 1) // BATCH_SIZE
 
-    device = "mps" if torch.backends.mps.is_available() else "cpu"
+    if torch.cuda.is_available():
+        device = "cuda"
+    elif torch.backends.mps.is_available():
+        device = "mps"
+    else:
+        device = "cpu"
+    batch_clips = args.batch_clips or (32 if device == "cuda" else 16)
     extractor = Wav2Vec2FeatureExtractor.from_pretrained(MODEL)
     model = Wav2Vec2Model.from_pretrained(MODEL).to(device).eval()  # float32
 
-    print(f"{len(df):,} clips, {n_batches} batches, on {device}")
+    print(f"{len(df):,} clips, {n_batches} batches, {batch_clips} clips/step, on {device}")
     print(f"saving to {out_dir}")
     out_dir.mkdir(parents=True, exist_ok=True)
 
@@ -92,8 +101,12 @@ def main():
         chunk = df.iloc[batch_idx * BATCH_SIZE : (batch_idx + 1) * BATCH_SIZE]
         paths = chunk["path"].tolist()
         means, stds = [], []
-        for i in range(0, len(paths), args.batch_clips):
-            clips = [load_clip(p, args.seconds) for p in paths[i : i + args.batch_clips]]
+        for i in range(0, len(paths), batch_clips):
+            batch_paths = paths[i : i + batch_clips]
+            try:
+                clips = [load_clip(p, args.seconds) for p in batch_paths]
+            except Exception as exc:
+                raise RuntimeError(f"could not decode a clip in batch {batch_idx}") from exc
             mean, std = embed(clips, extractor, model, device)
             means.append(mean)
             stds.append(std)

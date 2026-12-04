@@ -4,6 +4,7 @@ pandas==3.1.0
 scipy==1.18.1
 librosa==1.0.0
 soundfile==0.14.0
+miniaudio==1.61
 torch==2.14.1
 torchaudio==2.11.0
 praat-parselmouth==0.4.7

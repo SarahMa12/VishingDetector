@@ -94,3 +94,7 @@ data/
 features/
 data_paths.json
 *.zip
+
+# Trained models (only the final model is committed, so the demo app runs after a clone)
+models/*
+!models/final_model.joblib

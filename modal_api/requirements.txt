@@ -1,0 +1,10 @@
+# Only needed to run the API locally (python modal_api/modal_app.py). Modal installs its own copy in the container.
+modal
+torch
+transformers
+librosa
+soundfile
+numpy
+scikit-learn==1.9.1
+joblib
+fastapi[standard]
