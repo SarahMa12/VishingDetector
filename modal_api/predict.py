@@ -97,14 +97,30 @@ def load_clip(path):
     return np.resize(y, SAMPLE_RATE * CLIP_SECONDS).astype(np.float32)
 
 
+def _score(estimator, x):
+    """Fake-class score. The MLP has predict_proba; margin models (SVM, LR) have decision_function."""
+    if hasattr(estimator, "predict_proba"):
+        return float(estimator.predict_proba(x)[0, 1])
+    return float(estimator.decision_function(x)[0])
+
+
+def _gauge(score, threshold):
+    """0-1 display value with 0.5 exactly at the cut-off."""
+    if 0.0 <= threshold <= 1.0 and 0.0 <= score <= 1.0:  # probability scores
+        if score < threshold:
+            return score / (2 * threshold)
+        return 0.5 + (score - threshold) / (2 * (1 - threshold)) if threshold < 1 else 1.0
+    return float(1 / (1 + np.exp(-2 * (score - threshold))))  # unbounded margin scores
+
+
 @torch.inference_mode()
 def predict(path):
     """Return (label, fake_share, score, threshold, info). Label is "fake" or "real".
 
-    score is the classifier's raw decision score (higher = more likely fake) and
-    score >= threshold means fake. fake_share squashes the distance from the
-    threshold into 0-1 for display (0.5 = right at the cut-off); it is not a
-    calibrated probability.
+    score is the classifier's fake-class probability (0-1, higher = more likely
+    fake) and score >= threshold means fake. fake_share rescales the score so that
+    0.5 is exactly the cut-off (0 -> 0, threshold -> 0.5, 1 -> 1) for display; it
+    is not a calibrated probability.
     """
     bundle, layer, extractor, w2v = _load()
     clip = load_clip(path)
@@ -113,8 +129,8 @@ def predict(path):
     x = hidden.mean(dim=1).numpy()  # 1 x 768
     model = bundle["model"]
     threshold = float(model.threshold)
-    score = float(model.estimator_.decision_function(x)[0])
+    score = _score(model.estimator_, x)
     label = "fake" if int(model.predict(x)[0]) == 1 else "real"
-    fake_share = float(1 / (1 + np.exp(-2 * (score - threshold))))
+    fake_share = _gauge(score, threshold)
     info = f'{bundle.get("model_name", "model")} on {bundle["feature_set"]}'
     return label, fake_share, score, threshold, info

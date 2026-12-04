@@ -41,11 +41,11 @@ Response:
 ```json
 {
   "label": "real",
-  "fake_share": 0.02,
-  "score": -1.69,
-  "threshold": 0.313,
+  "fake_share": 0.0002,
+  "score": 0.0004,
+  "threshold": 0.7365,
   "signal_strength": "Strong",
-  "model": "SVM on w2v layer 10"
+  "model": "MLP on w2v layer 5"
 }
 ```
 
@@ -53,7 +53,7 @@ Response:
 |---|---|
 | `label` | `"real"` or `"fake"` |
 | `fake_share` | 0 to 1, a gauge value for the UI. 0.5 is exactly at the decision cut-off. **Not** a calibrated probability, so don't show it as "98% fake". |
-| `score` | the raw SVM decision score. `score >= threshold` means fake |
+| `score` | the classifier's fake probability (0-1). `score >= threshold` means fake |
 | `threshold` | the cut-off (chosen at the equal-error-rate point on dev) |
 | `signal_strength` | `"Borderline"`, `"Moderate"` or `"Strong"`, from how far the score is from the cut-off |
 

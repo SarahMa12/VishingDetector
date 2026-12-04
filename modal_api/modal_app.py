@@ -106,7 +106,7 @@ def build_web_app():
         return {
             "label": label,  # "real" or "fake"
             "fake_share": share,  # 0-1, 0.5 = right at the cut-off (not a calibrated probability)
-            "score": score,  # raw SVM decision score
+            "score": score,  # classifier fake probability (0-1)
             "threshold": threshold,  # score >= threshold means fake
             "signal_strength": signal_strength(share),
             "model": info,
