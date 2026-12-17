@@ -117,17 +117,13 @@ Current dev results (best layer; EER, and balanced accuracy at the EER cut-off):
 | Random forest | w2v layer 10 | 3.02% | 96.98% |
 | Logistic regression | LFCC | 10.16% | 89.84% |
 
-These are dev numbers used for tuning, so they are a little optimistic. The final test on 2019 LA eval, 2021 LA and 2021 DF has not been run yet.
+These are dev numbers used for tuning, so they are a little optimistic. The final-test results are in `07_final_eval.ipynb`.
 
 ## Final Test
 
-After extracting the final-test features, run `07_final_eval.ipynb`. It scores all saved models on 2019 LA eval, 2021 LA and the available 2021 DF clips, then picks the winner by:
+After extracting the final-test features, run `07_final_eval.ipynb`. It scores all saved models on 2019 LA eval, 2021 LA and the available 2021 DF clips, and compares them on EER and AUROC. Neither metric depends on a cut-off. The winner has the best mean rank across the two metrics. Ties go to lower mean EER, then higher mean AUROC. The dev EER cut-off is saved with the model for deployment and is only used for the confusion matrices.
 
-1. lowest mean EER across the three sets,
-2. lowest mean rank across the three sets,
-3. highest balanced accuracy at the dev EER cut-off.
-
-The winner is saved to `models/final_model.joblib` as a bundle containing the thresholded model, model name, feature set, cut-off, threshold and final-test metrics. Load it with:
+The winner is saved to `models/final_model.joblib` as a bundle containing the thresholded model, model name, feature set, cut-off, final-test EER and AUROC, and the selection rule. Load it with:
 
 ```python
 from modeling import load_final_model, load_feature_sets
@@ -139,11 +135,11 @@ pred = bundle["model"].predict(X[bundle["feature_set"]])  # 0 = real, 1 = fake
 
 ## Model API
 
-The final model (SVM on Wav2Vec2 layer 10, committed as `models/final_model.joblib`) is served as an HTTP API on Modal, so a frontend can send an audio clip and get back whether it looks real or AI-generated. See `modal_api/README.md` for how to deploy it and the request and response format.
+The model saved by the final eval (`models/final_model.joblib`) is served as an HTTP API on Modal, so a frontend can send an audio clip and get back whether it looks real or AI-generated. See `modal_api/README.md` for how to deploy it and the request and response format.
 
 ## Web App
 
-`web/` is the frontend: a React + Vite page where you upload or record a call clip and get a plain-language verdict. It calls the model API above. Design notes are in `web/DESIGN.md`.
+`web/` is the frontend: a React + Vite page where you upload or record a call clip and get a plain-language verdict. It's live at https://vishing-detector.vercel.app/ and calls the model API above. Design notes are in `web/DESIGN.md`.
 
 Run it locally (needs Node.js 20.19+):
 
