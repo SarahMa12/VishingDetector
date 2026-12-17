@@ -16,13 +16,13 @@ VishingDetector/
   web/                           React + Vite frontend that calls the model API (deployed on Vercel)
   models/                        tuned models; only final_model.joblib is committed (the rest is ignored)
   notebooks/
-    01_eda.ipynb                 exploring the 2019 LA train and dev data
-    02_feature_checks.ipynb      comparing real and fake on the extracted features
-    03_feature_extraction.ipynb  ranking handcrafted features
-    04_w2v_layers.ipynb          choosing the best Wav2Vec2 layers
-    05_models.ipynb              training and tuning the models (LR baseline, RF, SVM, MLP)
-    06_cutoffs.ipynb             choosing each model's classification cut-off on dev
-    07_final_eval.ipynb          final test on 2019 LA eval, 2021 LA and 2021 DF
+    01_eda.ipynb                        exploring the 2019 LA train and dev data
+    02_handcrafted_features.ipynb       comparing real and fake on the handcrafted features
+    03_test_handcrafted_features.ipynb  testing the handcrafted features on an external dataset
+    04_w2v_layers.ipynb                 choosing the best Wav2Vec2 layers
+    05_model_training.ipynb             training and tuning the models (LR baseline, RF, SVM, MLP)
+    06_cutoffs.ipynb                    choosing each model's classification cut-off on dev
+    07_final_eval.ipynb                 final test on 2019 LA eval, 2021 LA and 2021 DF
   src/
     config.py                    paths and audio settings
     data.py                      reads label files, loads and trims clips
@@ -94,7 +94,7 @@ Every model scales its features (fit on train only), balances the classes (train
 
 Run the notebooks in order:
 
-1. `05_models.ipynb` tunes the models (about 25 minutes) and saves the best one per model and feature set to `models/best_models.joblib`.
+1. `05_model_training.ipynb` tunes the models (about 25 minutes) and saves the best one per model and feature set to `models/best_models.joblib`.
 2. `06_cutoffs.ipynb` chooses each model's classification cut-off on dev (about a minute) and saves the models with their cut-offs applied to `models/cutoff_models.joblib`.
 3. `07_final_eval.ipynb` runs the final test and saves the best deployment model to `models/final_model.joblib`.
 
