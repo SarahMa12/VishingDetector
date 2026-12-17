@@ -1,6 +1,6 @@
 # Vishing Detector API (Modal)
 
-The model as a web API. A frontend sends an audio clip and gets back JSON saying whether the voice looks real or AI-generated. It runs on [Modal](https://modal.com), which starts a container when a request arrives and shuts it down when idle.
+The model saved by the final eval (`models/final_model.joblib`) as a web API. A frontend sends an audio clip and gets back JSON saying whether the voice looks real or AI-generated. It runs on [Modal](https://modal.com), which starts a container when a request arrives and shuts it down when idle.
 
 ## Deploy
 
@@ -45,7 +45,7 @@ Response:
   "score": -1.69,
   "threshold": 0.313,
   "signal_strength": "Strong",
-  "model": "SVM on w2v layer 10"
+  "model": "<model> on <feature set>"
 }
 ```
 
@@ -53,9 +53,10 @@ Response:
 |---|---|
 | `label` | `"real"` or `"fake"` |
 | `fake_share` | 0 to 1, a gauge value for the UI. 0.5 is exactly at the decision cut-off. **Not** a calibrated probability, so don't show it as "98% fake". |
-| `score` | the raw SVM decision score. `score >= threshold` means fake |
+| `score` | the model's raw decision score (higher means more likely fake). `score >= threshold` means fake |
 | `threshold` | the cut-off (chosen at the equal-error-rate point on dev) |
 | `signal_strength` | `"Borderline"`, `"Moderate"` or `"Strong"`, from how far the score is from the cut-off |
+| `model` | the model and feature set in the saved bundle |
 
 Errors come back as `{"detail": "..."}` with status 400 (empty or silent audio), 413 (too large) or 422 (couldn't read the audio).
 
@@ -82,10 +83,10 @@ Only the first ~4 seconds of a clip (after trimming silence) are analyzed.
 
 ## Notes
 
-- CORS allows any website by default. Once the frontend has a fixed address, restrict it by setting `ALLOWED_ORIGINS` (comma separated) on the deploy command. The value is baked into the image, so redeploy to change it:
+- CORS allows any website by default. To allow only the web app (https://vishing-detector.vercel.app/), set `ALLOWED_ORIGINS` (comma separated) on the deploy command. The value is baked into the image, so redeploy to change it:
 
   ```
-  ALLOWED_ORIGINS=https://our-ui.vercel.app modal deploy modal_api/modal_app.py
+  ALLOWED_ORIGINS=https://vishing-detector.vercel.app modal deploy modal_api/modal_app.py
   ```
 - The container uses `modal_api/predict.py` and `models/final_model.joblib` in this repo, so redeploy after changing either.
 - Uploaded audio is processed on Modal's servers. It's written to a temporary file for the request and not stored by the API.
